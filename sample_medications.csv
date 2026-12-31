@@ -1,9 +1,9 @@
-medicine_name,strength,date,source,dose,frequency,route
-Amlodipine,5 mg,2026-12-20,Home medication list,1 tablet,Once daily,Oral
-Amlodipine,10 mg,2026-12-22,Discharge summary,1 tablet,Once daily,Oral
-Paracetamol,500 mg,2026-12-22,Discharge summary,1 tablet,As needed,Oral
-Atorvastatin,10 mg,2026-12-18,Home medication list,1 tablet,Once daily,Oral
-Atorvastatin,10 mg,2026-12-22,Discharge summary,1 tablet,Once daily,Oral
-Metformin,500 mg,2026-12-20,Home medication list,1 tablet,Twice daily,Oral
-,250 mg,2026-12-22,Imported list,1 tablet,Once daily,Oral
-Cetirizine,,2026-12-22,Imported list,1 tablet,Once daily,Oral
+case_ref,medicine_name,strength,date,source,dose,frequency,route
+DEMO-001,Amlodipine,5 mg,2026-12-20,Home medication list,1 tablet,Once daily,Oral
+DEMO-001,Amlodipine,10 mg,2026-12-22,Discharge summary,1 tablet,Once daily,Oral
+DEMO-001,Paracetamol,500 mg,2026-12-22,Discharge summary,1 tablet,As needed,Oral
+DEMO-001,Atorvastatin,10 mg,2026-12-18,Home medication list,1 tablet,Once daily,Oral
+DEMO-001,Atorvastatin,10 mg,2026-12-22,Discharge summary,1 tablet,Once daily,Oral
+DEMO-001,Metformin,500 mg,2026-12-20,Home medication list,1 tablet,Twice daily,Oral
+DEMO-001,,250 mg,2026-12-22,Imported list,1 tablet,Once daily,Oral
+DEMO-001,Cetirizine,,2026-12-22,Imported list,1 tablet,Once daily,Oral
