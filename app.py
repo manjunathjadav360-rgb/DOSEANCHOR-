@@ -17,7 +17,7 @@ for key, default in (("records", []), ("findings", []), ("reviewed", False)):
 
 st.title("DOSEANCHOR")
 st.caption("Medication transition review prototype · ChangeTrace")
-st.markdown('<div class="hero"><h3>Every medication change, accounted for.</h3><p class="muted">Compare supplied medication-record CSVs, flag selected differences, and export a review trail.</p></div>', unsafe_allow_html=True)
+st.markdown('<div class="hero"><h3>Every medication change, accounted for.</h3><p class="muted">Compare supplied medication-record CSVs within the same non-identifying case reference, flag selected differences, and export a review trail.</p></div>', unsafe_allow_html=True)
 page = st.sidebar.radio("Workspace", ["Overview", "Reconciliation", "Audit & integrity"])
 st.sidebar.caption("Prototype · Synthetic data only")
 st.sidebar.markdown("---")
@@ -30,8 +30,8 @@ if page == "Overview":
     b.metric("Review findings", len(st.session_state.findings))
     c.metric("Status", "Reviewed" if st.session_state.reviewed else "Not reviewed")
     st.markdown("**What this prototype checks**")
-    st.write("- Blank medicine labels, strengths, and record dates.")
-    st.write("- Different strengths for the same exact medicine label after trimming spaces and ignoring letter case.")
+    st.write("- Blank case references, medicine labels, strengths, and record dates.")
+    st.write("- Different strengths for the same exact medicine label within the same case reference.")
     st.write("- Findings linked to row and source information.")
     st.info("It does not infer brand/generic equivalence, identify active-ingredient overlaps, decide whether a medicine should continue, or provide treatment advice.")
     if st.button("Load synthetic sample records", type="primary"):
@@ -46,9 +46,9 @@ if page == "Overview":
 
 elif page == "Reconciliation":
     st.subheader("Medication record reconciliation")
-    st.caption("Required CSV columns: medicine_name, strength, date, source")
-    st.code("medicine_name,strength,date,source\nAmlodipine,5 mg,2026-12-20,Discharge summary", language="csv")
-    st.caption("Optional columns such as dose, frequency, and route are retained but not clinically interpreted.")
+    st.caption("Upload one or more CSV files using the required column names shown below.")
+    st.code("case_ref,medicine_name,strength,date,source\nDEMO-001,Amlodipine,5 mg,2026-12-20,Discharge summary", language="csv")
+    st.caption("Use a non-identifying case_ref to keep different cases separate. Optional columns such as dose, frequency, and route are retained but not clinically interpreted.")
     uploads = st.file_uploader("Upload medication-record CSV file(s)", type=["csv"], accept_multiple_files=True)
     left,right = st.columns(2)
     load_sample = left.button("Use synthetic sample instead")
@@ -92,7 +92,7 @@ elif page == "Reconciliation":
         cols = st.columns(4)
         cols[0].metric("Rows", summary["records_reviewed"])
         cols[1].metric("Findings", summary["findings_total"])
-        cols[2].metric("Blank key fields", summary["missing_medicine_labels"] + summary["missing_strengths"] + summary["missing_dates"])
+        cols[2].metric("Blank key fields", summary["missing_case_references"] + summary["missing_medicine_labels"] + summary["missing_strengths"] + summary["missing_dates"])
         cols[3].metric("Strength differences", summary["strength_differences"])
         if st.session_state.findings:
             st.markdown("**Findings requiring human review**")
