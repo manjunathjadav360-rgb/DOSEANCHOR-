@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -294,7 +295,34 @@ def section_heading(eyebrow: str, heading: str, description: str) -> None:
     )
 
 
-for key, default in (("records", []), ("findings", []), ("reviewed", False)):
+def uploaded_signature(uploads: list[Any]) -> str:
+    digest = hashlib.sha256()
+    for uploaded in uploads:
+        digest.update(uploaded.name.encode("utf-8"))
+        digest.update(b"\\0")
+        digest.update(uploaded.getvalue())
+    return digest.hexdigest()
+
+
+def start_sample_workspace() -> None:
+    st.session_state["records"] = load_sample_records()
+    st.session_state["findings"] = []
+    st.session_state["reviewed"] = False
+    st.session_state["review_signature"] = ""
+    st.session_state["review_source"] = "Synthetic sample"
+    st.session_state["review_mode"] = "Synthetic sample"
+    st.session_state["active_page"] = "Reconciliation"
+
+
+for key, default in (
+    ("records", []),
+    ("findings", []),
+    ("reviewed", False),
+    ("review_signature", ""),
+    ("review_source", ""),
+    ("active_page", "Overview"),
+    ("review_mode", "Upload CSV files"),
+):
     if key not in st.session_state:
         st.session_state[key] = default
 
@@ -328,127 +356,169 @@ page = st.radio(
     ["Overview", "Reconciliation", "Audit & integrity"],
     horizontal=True,
     label_visibility="collapsed",
+    key="active_page",
 )
 
 if page == "Overview":
     section_heading(
         "01 · Workspace",
-        "Overview",
-        "A single place to understand the records you have loaded and the review status.",
+        "Your review workspace",
+        "See what is loaded, understand the review status, and move into the next step.",
     )
 
     summary = build_summary(st.session_state.records, st.session_state.findings)
-    metric_cols = st.columns(3)
+    source_count = len({
+        row.get("_source_file", "Not supplied")
+        for row in st.session_state.records
+    })
+    metric_cols = st.columns(4)
     metric_cols[0].metric("Records loaded", summary["records_reviewed"])
     metric_cols[1].metric("Review findings", summary["findings_total"])
     metric_cols[2].metric(
         "Review status",
-        "Reviewed" if st.session_state.reviewed else "Not reviewed",
+        "Complete" if st.session_state.reviewed else "Pending",
     )
+    metric_cols[3].metric("Source files", source_count)
 
-    left, right = st.columns([1.45, 1], gap="large")
+    left, right = st.columns([1.35, 1], gap="large")
     with left:
-        st.markdown("### What ChangeTrace checks")
-        st.markdown(
-            """
-            - Blank case references, medicine labels, strengths and record dates.
-            - Different strengths for the same exact medicine label within the same case reference.
-            - Findings connected to source-file and CSV-row information.
-            """
-        )
-        st.markdown(
-            '<div class="soft-note">The prototype does not infer brand/generic equivalence, '
-            'identify active-ingredient overlaps, decide whether a medicine should continue, '
-            'or provide treatment advice.</div>',
-            unsafe_allow_html=True,
-        )
+        with st.container(border=True):
+            st.markdown("### What ChangeTrace checks")
+            st.markdown(
+                """
+                - Blank case references, medicine labels, strengths and record dates.
+                - Different strengths for the same exact medicine label within the same case reference.
+                - Review flags connected to their source file and CSV line.
+                """
+            )
+            st.markdown(
+                '<div class="soft-note">ChangeTrace does not infer brand/generic equivalence, '
+                'identify active-ingredient overlaps, decide whether a medicine should continue, '
+                'or provide treatment advice.</div>',
+                unsafe_allow_html=True,
+            )
     with right:
         with st.container(border=True):
-            st.markdown("### Start with sample records")
-            st.caption(
-                "Load the included synthetic dataset to explore the review flow without "
-                "uploading your own file."
-            )
-            if st.button("Load synthetic sample records", type="primary", use_container_width=True):
-                st.session_state.records = load_sample_records()
-                st.session_state.findings = []
-                st.session_state.reviewed = False
-                st.success(
-                    f"Loaded {len(st.session_state.records)} synthetic rows. "
-                    "Open Reconciliation to run the review."
+            st.markdown("### Continue where you left off")
+            if st.session_state.reviewed:
+                st.success(f"Latest review completed · {st.session_state.review_source or 'Source not recorded'}")
+                st.caption("Open Reconciliation to inspect the review flags or Audit & integrity to export the review.")
+                if st.button("Open reconciliation", type="primary", use_container_width=True):
+                    st.session_state["active_page"] = "Reconciliation"
+                    st.rerun()
+            elif st.session_state.records:
+                st.info("Records are loaded. Run the configured checks to create a review.")
+                if st.button("Continue to review", type="primary", use_container_width=True):
+                    st.session_state["active_page"] = "Reconciliation"
+                    st.rerun()
+            else:
+                st.caption(
+                    "Explore the workflow with the included synthetic dataset. "
+                    "No patient information is needed for the sample."
                 )
-            st.caption("You can also upload your own CSV files in Reconciliation.")
+                st.button(
+                    "Explore with sample records",
+                    type="primary",
+                    use_container_width=True,
+                    on_click=start_sample_workspace,
+                )
+                st.caption("Or choose Reconciliation to upload your own CSV files.")
 
     if st.session_state.records:
-        st.markdown("### Loaded source records")
-        st.dataframe(
-            records_for_display(st.session_state.records),
-            use_container_width=True,
-            hide_index=True,
-        )
-    else:
-        st.info("No records loaded yet. Start with the synthetic sample or open Reconciliation to upload CSV files.")
+        with st.expander("View loaded source records", expanded=False):
+            st.dataframe(
+                records_for_display(st.session_state.records),
+                use_container_width=True,
+                hide_index=True,
+                height=300,
+            )
+    elif not st.session_state.reviewed:
+        st.info("Your workspace is empty. Load the synthetic sample or open Reconciliation to upload CSV files.")
 
 elif page == "Reconciliation":
     section_heading(
         "02 · Review",
         "Medication reconciliation",
-        "Upload records, run the configured checks, then inspect the source-linked findings.",
+        "Choose a source, run the configured checks, and trace each flag back to its original row.",
     )
 
-    step_cols = st.columns(3)
-    for col, number, label, detail in [
-        (step_cols[0], "STEP 1", "Add records", "Upload one or more CSV files."),
-        (step_cols[1], "STEP 2", "Run review", "Validate the files and compare configured fields."),
-        (step_cols[2], "STEP 3", "Inspect findings", "Trace each flag back to its source row."),
-    ]:
-        with col:
-            with st.container(border=True):
-                st.markdown(f'<div class="step-label">{number}</div>', unsafe_allow_html=True)
-                st.markdown(f"**{label}**")
-                st.caption(detail)
+    st.markdown("#### 1. Choose your records")
+    mode_cols = st.columns([1.25, 1], gap="medium")
+    with mode_cols[0]:
+        review_mode = st.radio(
+            "Record source",
+            ["Upload CSV files", "Synthetic sample"],
+            horizontal=True,
+            label_visibility="collapsed",
+            key="review_mode",
+        )
+    with mode_cols[1]:
+        st.markdown(
+            '<div class="soft-note">Use a non-identifying case reference. '
+            'Do not upload patient names or direct identifiers.</div>',
+            unsafe_allow_html=True,
+        )
 
-    with st.expander("Required CSV format"):
-        st.caption("The required column names are case-sensitive. One record per row.")
+    uploads = []
+    if review_mode == "Upload CSV files":
+        uploads = st.file_uploader(
+            "Choose medication-record CSV file(s)",
+            type=["csv"],
+            accept_multiple_files=True,
+            key="medication_uploads",
+            help="Select one or more source files. The review runs only when every selected file is valid.",
+        )
+        current_signature = uploaded_signature(uploads) if uploads else ""
+        if uploads:
+            total_bytes = sum(len(item.getvalue()) for item in uploads)
+            st.caption(
+                f"{len(uploads)} file(s) selected · "
+                f"{total_bytes / 1024:.1f} KB total · "
+                + " · ".join(item.name for item in uploads)
+            )
+        else:
+            st.caption("No files selected yet.")
+    else:
+        current_signature = "synthetic-sample-v1"
+        with st.container(border=True):
+            st.markdown("**Synthetic demonstration data**")
+            st.caption(
+                "Use the included sample file to see how the review and audit workflow behaves. "
+                "The dataset contains demonstration records only."
+            )
+
+    with st.expander("Required CSV format and review scope"):
+        st.caption("Required column names are case-sensitive. One record per row.")
         st.code(
             "case_ref,medicine_name,strength,date,source\n"
             "DEMO-001,Amlodipine,5 mg,2026-12-20,Discharge summary",
             language="csv",
         )
         st.caption(
-            "Use a non-identifying case_ref to keep different cases separate. "
+            "The prototype checks blank case references, medicine labels, strengths and dates. "
+            "It compares strengths only for the same exact medicine label within the same case reference. "
             "Optional columns such as dose, frequency and route are retained but not clinically interpreted."
         )
 
-    uploads = st.file_uploader(
-        "Choose medication-record CSV file(s)",
-        type=["csv"],
-        accept_multiple_files=True,
-        help="You can select multiple source files for one review.",
+    can_run = review_mode == "Synthetic sample" or bool(uploads)
+    run_review = st.button(
+        "Run review",
+        type="primary",
+        use_container_width=True,
+        disabled=not can_run,
     )
-
-    button_left, button_right = st.columns([1, 1])
-    with button_left:
-        load_sample = st.button("Use synthetic sample", use_container_width=True)
-    with button_right:
-        run_review = st.button(
-            "Run review",
-            type="primary",
-            use_container_width=True,
-            disabled=(not uploads and not st.session_state.records and not load_sample),
-        )
-
-    if load_sample:
-        st.session_state.records = load_sample_records()
-        st.session_state.findings = []
-        st.session_state.reviewed = False
-        st.success("Synthetic sample loaded. Select Run review to generate findings.")
 
     if run_review:
         combined: list[dict[str, Any]] = []
         errors: list[str] = []
 
-        if uploads:
+        if review_mode == "Synthetic sample":
+            combined = load_sample_records()
+            source_label = "Synthetic sample"
+            signature = "synthetic-sample-v1"
+        else:
+            source_label = ", ".join(item.name for item in uploads)
+            signature = current_signature
             for uploaded in uploads:
                 try:
                     _, parsed = parse_csv_text(uploaded.getvalue().decode("utf-8-sig"))
@@ -457,41 +527,59 @@ elif page == "Reconciliation":
                     combined.extend(parsed)
                 except (UnicodeDecodeError, ValueError) as exc:
                     errors.append(f"{uploaded.name}: {exc}")
-        else:
-            combined = list(st.session_state.records)
 
         if errors:
             for error in errors:
                 st.error(error)
             st.warning(
-                "No new review was run because at least one selected file was invalid. "
-                "Correct the file(s) and run the review again; valid files are not reviewed on their own."
+                "The review was not run. At least one selected file is invalid. "
+                "Correct the file(s) and try again; valid files are not reviewed on their own."
             )
         elif combined:
             st.session_state.records = combined
             st.session_state.findings = build_findings(combined)
             st.session_state.reviewed = True
+            st.session_state.review_signature = signature
+            st.session_state.review_source = source_label
             st.success(
-                f"Review completed for {len(combined)} row(s). "
-                "Review flags are not clinical conclusions."
+                f"Review completed for {len(combined)} row(s) from {source_label}. "
+                "Flags are not clinical conclusions."
             )
         else:
-            st.warning("Load sample data or upload at least one valid CSV file.")
+            st.warning("No valid records were found. Check the selected CSV file(s).")
 
-    if st.session_state.records:
-        st.markdown("### Source records")
-        st.dataframe(
-            records_for_display(st.session_state.records),
-            use_container_width=True,
-            hide_index=True,
+    review_is_current = (
+        st.session_state.reviewed
+        and bool(current_signature)
+        and current_signature == st.session_state.review_signature
+    )
+
+    if st.session_state.reviewed and not review_is_current:
+        st.warning(
+            "The selected record source is different from the last completed review. "
+            "Run the review again before using the results or creating a new audit export."
         )
 
-    if st.session_state.reviewed:
+    if st.session_state.records:
+        with st.expander("View source rows from the latest completed review", expanded=False):
+            st.dataframe(
+                records_for_display(st.session_state.records),
+                use_container_width=True,
+                hide_index=True,
+                height=300,
+            )
+
+    if review_is_current:
         summary = build_summary(st.session_state.records, st.session_state.findings)
-        st.markdown("### Review results")
+        st.markdown("---")
+        section_heading(
+            "Review output",
+            "Review results",
+            f"Latest completed review · {st.session_state.review_source}",
+        )
         result_cols = st.columns(4)
         result_cols[0].metric("Rows reviewed", summary["records_reviewed"])
-        result_cols[1].metric("Findings", summary["findings_total"])
+        result_cols[1].metric("Total flags", summary["findings_total"])
         result_cols[2].metric(
             "Blank key fields",
             summary["missing_case_references"]
@@ -502,17 +590,59 @@ elif page == "Reconciliation":
         result_cols[3].metric("Strength differences", summary["strength_differences"])
 
         if st.session_state.findings:
-            st.markdown("#### Findings requiring human review")
-            st.dataframe(
-                findings_for_display(st.session_state.findings),
-                use_container_width=True,
-                hide_index=True,
-            )
+            type_labels = {
+                "missing_case_reference": "Missing case reference",
+                "missing_medicine_name": "Missing medicine label",
+                "missing_strength": "Missing strength",
+                "missing_date": "Missing record date",
+                "strength_difference": "Strength difference",
+            }
+            counts: dict[str, int] = {}
+            for item in st.session_state.findings:
+                label = type_labels.get(item.get("type", ""), "Other")
+                counts[label] = counts.get(label, 0) + 1
+
+            st.markdown("### Findings at a glance")
+            chart_col, detail_col = st.columns([0.85, 1.4], gap="large")
+            with chart_col:
+                chart_frame = pd.DataFrame(
+                    {"Flags": list(counts.values())},
+                    index=list(counts.keys()),
+                )
+                st.bar_chart(chart_frame, height=245)
+            with detail_col:
+                st.markdown("**Filter the review flags**")
+                labels = ["All finding types"] + sorted(counts.keys())
+                selected_label = st.selectbox(
+                    "Finding type",
+                    labels,
+                    label_visibility="collapsed",
+                )
+                if selected_label == "All finding types":
+                    visible_findings = st.session_state.findings
+                else:
+                    selected_type = next(
+                        key for key, value in type_labels.items()
+                        if value == selected_label
+                    )
+                    visible_findings = [
+                        item for item in st.session_state.findings
+                        if item.get("type") == selected_type
+                    ]
+                st.caption(f"Showing {len(visible_findings)} of {len(st.session_state.findings)} flags.")
+                st.dataframe(
+                    findings_for_display(visible_findings),
+                    use_container_width=True,
+                    hide_index=True,
+                    height=300,
+                )
         else:
             st.success(
                 "No configured review flags were found. "
                 "This does not establish medication safety or completeness."
             )
+    elif not st.session_state.reviewed:
+        st.info("Choose a record source above and select Run review to generate the review output.")
 
 elif page == "Audit & integrity":
     section_heading(
