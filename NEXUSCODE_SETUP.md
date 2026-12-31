@@ -12,7 +12,7 @@
    `python3 -m streamlit run app.py --server.address 0.0.0.0 --server.port 8501`
 
 6. Use NexusCode Web View or forwarded port 8501 if the workspace provides port forwarding.
-7. Load the synthetic sample on Overview, open Reconciliation, and run the review.
+7. Load the synthetic sample with its DEMO-001 case reference on Overview, open Reconciliation, and run the review.
 
 ## If installation is blocked
 
