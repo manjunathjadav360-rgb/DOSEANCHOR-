@@ -7,7 +7,7 @@ import json
 from datetime import datetime, timezone
 from typing import Any, Iterable
 
-REQUIRED_COLUMNS = ("medicine_name", "strength", "date", "source")
+REQUIRED_COLUMNS = ("case_ref", "medicine_name", "strength", "date", "source")
 AUDIT_SCHEMA_VERSION = "1.0"
 
 def normalize_header(value: Any) -> str:
@@ -55,13 +55,14 @@ def parse_csv_text(text: str) -> tuple[list[str], list[dict[str, str]]]:
 def _clean(value: Any) -> str:
     return str(value or "").strip()
 
-def _label_key(value: Any) -> str:
+def _normalised(value: Any) -> str:
     return " ".join(_clean(value).casefold().split())
 
 def build_findings(records: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Flag selected gaps and strength variation within the same case and exact label."""
     rows = list(records)
     findings: list[dict[str, Any]] = []
-    groups: dict[str, list[dict[str, Any]]] = {}
+    groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
     def add(kind: str, message: str, row: dict[str, Any], **extra: Any) -> None:
         findings.append({
             "finding_id": f"F{len(findings)+1:03d}", "type": kind,
@@ -69,28 +70,33 @@ def build_findings(records: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
             "row_number": row.get("_row_number"),
             "source_file": _clean(row.get("_source_file")) or "Not supplied",
             "source": _clean(row.get("source")) or "Not supplied",
+            "case_ref": _clean(row.get("case_ref")) or "Not supplied",
             "medicine_name": _clean(row.get("medicine_name")) or "Not supplied",
             **extra,
         })
     for index,row in enumerate(rows, start=1):
         row["_row_number"] = row.get("_row_number", index)
-        label, strength, date_value = _clean(row.get("medicine_name")), _clean(row.get("strength")), _clean(row.get("date"))
+        case_ref = _clean(row.get("case_ref"))
+        label = _clean(row.get("medicine_name"))
+        strength = _clean(row.get("strength"))
+        date_value = _clean(row.get("date"))
+        if not case_ref:
+            add("missing_case_reference", "Case reference is blank; this row cannot be grouped with other records.", row, field="case_ref")
         if not label:
             add("missing_medicine_name", "Medicine label is blank.", row, field="medicine_name")
         if not strength:
             add("missing_strength", "Strength is blank.", row, field="strength")
         if not date_value:
             add("missing_date", "Record date is blank.", row, field="date")
-        if label:
-            groups.setdefault(_label_key(label), []).append(row)
+        if case_ref and label:
+            groups.setdefault((_normalised(case_ref), _normalised(label)), []).append(row)
     for _,group in groups.items():
-        strengths = {" ".join(_clean(r.get("strength")).casefold().split())
-                     for r in group if _clean(r.get("strength"))}
+        strengths = {_normalised(r.get("strength")) for r in group if _clean(r.get("strength"))}
         if len(strengths) > 1:
             display = sorted({_clean(r.get("strength")) for r in group if _clean(r.get("strength"))}, key=str.casefold)
             sources = sorted({_clean(r.get("source")) or _clean(r.get("_source_file")) or "Not supplied" for r in group}, key=str.casefold)
             add("strength_difference",
-                "Different strengths are recorded for the same exact medicine label. Check the source records.",
+                "Different strengths are recorded for the same exact medicine label in the same case. Check the source records.",
                 group[0], strengths=display, sources=sources,
                 related_rows=[r.get("_row_number") for r in group])
     return findings
@@ -99,6 +105,7 @@ def build_summary(records: Iterable[dict[str, Any]], findings: Iterable[dict[str
     rows, items = list(records), list(findings)
     return {
         "records_reviewed": len(rows), "findings_total": len(items),
+        "missing_case_references": sum(x["type"] == "missing_case_reference" for x in items),
         "missing_medicine_labels": sum(x["type"] == "missing_medicine_name" for x in items),
         "missing_strengths": sum(x["type"] == "missing_strength" for x in items),
         "missing_dates": sum(x["type"] == "missing_date" for x in items),
@@ -115,7 +122,7 @@ def build_audit_document(records: Iterable[dict[str, Any]], findings: Iterable[d
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "prototype": "DOSEANCHOR / ChangeTrace",
         "scope_note": "Synthetic demonstration output. Findings are review flags, not clinical conclusions or medication recommendations.",
-        "comparison_method": "Exact medicine-label matching after trimming and case-folding; no brand/generic or ingredient equivalence matching.",
+        "comparison_method": "Strengths are compared only within the same case reference and exact medicine label after trimming and case-folding; no brand/generic or ingredient equivalence matching.",
         "summary": build_summary(rows, items),
         "findings": items,
     }
@@ -126,7 +133,9 @@ def verify_audit_document(document: Any) -> bool:
     if not isinstance(document, dict):
         return False
     payload, integrity = document.get("payload"), document.get("integrity")
-    if not isinstance(payload, dict) or not isinstance(integrity, dict) or integrity.get("algorithm") != "SHA-256":
+    if not isinstance(payload, dict) or not isinstance(integrity, dict):
+        return False
+    if integrity.get("algorithm") != "SHA-256":
         return False
     supplied = integrity.get("digest")
     if not isinstance(supplied, str) or len(supplied) != 64:
