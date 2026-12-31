@@ -20,6 +20,6 @@
 - [ ] Save the submission confirmation or receipt.
 
 ## Final accuracy check
-Describe DOSEANCHOR as a prototype for CSV-based medication-record review. State that it flags blank medicine labels, strengths and dates, and different strengths attached to the same exact medicine label. State that the data is synthetic and the prototype is not clinically validated or for clinical use.
+Describe DOSEANCHOR as a prototype for CSV-based medication-record review. State that it flags blank case references, medicine labels, strengths and dates, and different strengths attached to the same exact medicine label within one case reference. Mention that the app requires a non-identifying case_ref to keep cases separate. State that the data is synthetic and the prototype is not clinically validated or for clinical use.
 
 Do not describe the current build as a clinical decision-support system, an autonomous medication reconciliation engine, or a connected hospital platform.
