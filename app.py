@@ -314,6 +314,10 @@ def start_sample_workspace() -> None:
     st.session_state["active_page"] = "Reconciliation"
 
 
+def open_reconciliation() -> None:
+    st.session_state["active_page"] = "Reconciliation"
+
+
 for key, default in (
     ("records", []),
     ("findings", []),
@@ -403,14 +407,20 @@ if page == "Overview":
             if st.session_state.reviewed:
                 st.success(f"Latest review completed · {st.session_state.review_source or 'Source not recorded'}")
                 st.caption("Open Reconciliation to inspect the review flags or Audit & integrity to export the review.")
-                if st.button("Open reconciliation", type="primary", use_container_width=True):
-                    st.session_state["active_page"] = "Reconciliation"
-                    st.rerun()
+                st.button(
+                    "Open reconciliation",
+                    type="primary",
+                    use_container_width=True,
+                    on_click=open_reconciliation,
+                )
             elif st.session_state.records:
                 st.info("Records are loaded. Run the configured checks to create a review.")
-                if st.button("Continue to review", type="primary", use_container_width=True):
-                    st.session_state["active_page"] = "Reconciliation"
-                    st.rerun()
+                st.button(
+                    "Continue to review",
+                    type="primary",
+                    use_container_width=True,
+                    on_click=open_reconciliation,
+                )
             else:
                 st.caption(
                     "Explore the workflow with the included synthetic dataset. "
