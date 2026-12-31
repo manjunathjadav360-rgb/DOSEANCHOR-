@@ -16,15 +16,15 @@ Target length: about 90 seconds. Show the working app, not slides alone.
 
 **10–25 sec — Show the workspace**
 
-“This is the DOSEANCHOR workspace. I’ll use the synthetic sample dataset included with the project. The app accepts one or more CSV files with medicine name, strength, date, and source columns.”
+“This is the DOSEANCHOR workspace. I’ll use the synthetic sample dataset included with the project. The app accepts one or more CSV files with a non-identifying case reference, medicine name, strength, date, and source columns.”
 
 **25–50 sec — Run reconciliation**
 
-“After loading the sample and running the review, the prototype flags blank medicine labels, blank strengths, and blank record dates. It also flags different recorded strengths when the same exact medicine label appears with different values. The finding keeps the source and row context for a human reviewer.”
+“After loading the sample and running the review, the prototype flags blank case references, medicine labels, strengths, and record dates. It also flags different recorded strengths only when the same exact medicine label appears within the same case reference. The finding keeps the source and row context for a human reviewer.”
 
 **50–65 sec — Explain the boundary**
 
-“The comparison is deliberately limited: it trims extra spaces and ignores letter case, but it does not infer brand and generic equivalence or compare active ingredients. These are review flags, not clinical conclusions.”
+“The comparison keeps separate case references apart, trims extra spaces and ignores letter case, but does not infer brand and generic equivalence or compare active ingredients. These are review flags, not clinical conclusions.”
 
 **65–82 sec — Show ChangeTrace export**
 
