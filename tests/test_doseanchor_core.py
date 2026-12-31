@@ -41,6 +41,27 @@ class CsvValidationTests(unittest.TestCase):
             parse_csv_text("medicine_name,strength,date,source\nA,5 mg,2026-12-20,Home\n")
 
 
+    def test_parser_rejects_extra_values_in_a_row(self):
+        with self.assertRaisesRegex(ValueError, "more values than the header"):
+            parse_csv_text("case_ref,medicine_name,strength,date,source\nD1,Amlodipine,5 mg,1,Home,UNEXPECTED\n")
+
+    def test_parser_rejects_unclosed_quoted_field(self):
+        with self.assertRaisesRegex(ValueError, "Could not read the CSV"):
+            parse_csv_text('case_ref,medicine_name,strength,date,source\nD1,"Amlodipine,5 mg,1,Home\n')
+
+    def test_parser_keeps_source_line_number_after_blank_line(self):
+        _, rows = parse_csv_text(
+            "case_ref,medicine_name,strength,date,source\n\nD1,Amlodipine,5 mg,1,Home\n"
+        )
+        self.assertEqual(rows[0]["_row_number"], 3)
+
+    def test_short_row_is_preserved_for_blank_field_review(self):
+        _, rows = parse_csv_text(
+            "case_ref,medicine_name,strength,date,source\nD1,Amlodipine,5 mg,1\n"
+        )
+        self.assertEqual(rows[0]["source"], "")
+
+
 class ReviewLogicTests(unittest.TestCase):
     def test_blank_fields_flagged(self):
         rows = [{"case_ref": "DEMO-1", "medicine_name": "", "strength": "", "date": "", "source": "Imported"}]
@@ -106,6 +127,26 @@ class ReviewLogicTests(unittest.TestCase):
         self.assertEqual(finding["source_file"], "ward.csv")
         self.assertEqual(finding["row_number"], 7)
         self.assertEqual(finding["case_ref"], "DEMO-7")
+
+
+    def test_strength_difference_lists_file_and_row_for_every_record(self):
+        rows = [
+            {"case_ref": "D1", "medicine_name": "Amlodipine", "strength": "5 mg", "date": "1", "source": "Home", "_source_file": "home.csv", "_row_number": 2},
+            {"case_ref": "D1", "medicine_name": "Amlodipine", "strength": "10 mg", "date": "2", "source": "Discharge", "_source_file": "discharge.csv", "_row_number": 2},
+        ]
+        finding = next(item for item in build_findings(rows) if item["type"] == "strength_difference")
+        self.assertEqual(
+            finding["related_records"],
+            [
+                {"source_file": "home.csv", "row_number": 2, "source": "Home", "strength": "5 mg"},
+                {"source_file": "discharge.csv", "row_number": 2, "source": "Discharge", "strength": "10 mg"},
+            ],
+        )
+
+    def test_build_findings_does_not_mutate_input_rows(self):
+        row = {"case_ref": "D1", "medicine_name": "Amlodipine", "strength": "5 mg", "date": "1", "source": "Home"}
+        build_findings([row])
+        self.assertNotIn("_row_number", row)
 
 
 class AuditIntegrityTests(unittest.TestCase):

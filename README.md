@@ -9,7 +9,9 @@ DOSEANCHOR is a Streamlit prototype for reviewing medication-record CSV files. I
 - Upload one or more CSV files with the required columns `case_ref`, `medicine_name`, `strength`, `date`, and `source`.
 - Review blank case references, medicine labels, strengths, and dates.
 - Compare strengths only within the same case reference and exact medicine label after trimming extra spaces and ignoring letter case.
-- Retain source and row context with findings.
+- Retain the source filename and CSV line number for every record linked to a finding, including comparisons across multiple uploaded files.
+- Reject malformed CSV rows with extra values or broken quoting instead of silently dropping data.
+- Run a multi-file review only when every selected file is valid; a partially parsed batch is not reviewed.
 - Export source rows as CSV and a ChangeTrace audit document as JSON.
 - Verify whether the exported JSON payload still matches its recorded SHA-256 digest.
 

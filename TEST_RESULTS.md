@@ -1,9 +1,11 @@
 # Test execution record
 
-Run the test suite from the project root:
+Executed on 2026-12-31 from the project root:
 
-`python -m unittest discover -s tests -v`
+```bash
+python -m unittest discover -s tests -v
+```
 
-The tests cover required CSV headers, header normalization, blank-field flags, within-case exact-label strength comparisons, cross-case separation, summary counts, audit structure, and SHA-256 payload-change detection.
+**Result: 30 tests passed.** The tests cover required CSV headers, header normalization, extra-value and malformed-quote rejection, short-row handling, source-line retention, blank-field flags, within-case exact-label strength comparisons, cross-case separation, unambiguous multi-file source references, input immutability, summary counts, audit document structure, and SHA-256 payload-change detection.
 
-The latest local run completed with **24 tests passing**. These unit tests validate the deterministic rule engine only; they do not validate clinical correctness, user-interface behavior, or production readiness.
+Python syntax compilation also passed for `app.py` and `doseanchor_core.py`. These checks validate the deterministic rule engine and Python syntax only; they do not validate clinical correctness, the rendered Streamlit interface, deployment, or production readiness. The Streamlit interface must still be launched and checked in the target environment.

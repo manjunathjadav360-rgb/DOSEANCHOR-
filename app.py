@@ -3,12 +3,56 @@ import csv
 import io
 import json
 from pathlib import Path
+from typing import Any
+
 import pandas as pd
 import streamlit as st
 from doseanchor_core import build_audit_document, build_findings, build_summary, parse_csv_text, verify_audit_document
 
 BASE_DIR = Path(__file__).parent
 SAMPLE_PATH = BASE_DIR / "sample_medications.csv"
+
+
+def records_for_display(records: list[dict[str, Any]]) -> pd.DataFrame:
+    frame = pd.DataFrame(records)
+    return frame.rename(columns={
+        "_row_number": "CSV line",
+        "_source_file": "Source file",
+        "case_ref": "Case reference",
+        "medicine_name": "Medicine label",
+        "strength": "Strength",
+        "date": "Record date",
+        "source": "Record source",
+    })
+
+
+def findings_for_display(findings: list[dict[str, Any]]) -> pd.DataFrame:
+    frame = pd.DataFrame(findings)
+    if "related_records" in frame.columns:
+        def format_locations(items: Any) -> str:
+            if not isinstance(items, list):
+                return ""
+            return "; ".join(
+                f"{item.get('source_file', 'Not supplied')} · line {item.get('row_number', '?')} "
+                f"· {item.get('source', 'Not supplied')} · {item.get('strength', 'Not supplied')}"
+                for item in items
+            )
+        frame["related_records"] = frame["related_records"].apply(format_locations)
+    return frame.rename(columns={
+        "finding_id": "Finding ID",
+        "type": "Finding type",
+        "review_level": "Review status",
+        "message": "Review note",
+        "row_number": "CSV line",
+        "source_file": "Source file",
+        "source": "Record source",
+        "case_ref": "Case reference",
+        "medicine_name": "Medicine label",
+        "field": "Missing field",
+        "strengths": "Recorded strengths",
+        "sources": "Record sources",
+        "related_records": "Related source rows",
+    })
 st.set_page_config(page_title="DOSEANCHOR | ChangeTrace", page_icon="🧭", layout="wide")
 st.markdown("""<style>.block-container{padding-top:2rem;padding-bottom:2rem;max-width:1180px}.hero{padding:1.3rem 1.5rem;border:1px solid rgba(128,128,128,.28);border-radius:14px;margin-bottom:1rem}.muted{color:#777;font-size:.92rem}</style>""", unsafe_allow_html=True)
 for key, default in (("records", []), ("findings", []), ("reviewed", False)):
@@ -36,13 +80,12 @@ if page == "Overview":
     st.info("It does not infer brand/generic equivalence, identify active-ingredient overlaps, decide whether a medicine should continue, or provide treatment advice.")
     if st.button("Load synthetic sample records", type="primary"):
         _, rows = parse_csv_text(SAMPLE_PATH.read_text(encoding="utf-8"))
-        for n,row in enumerate(rows, start=2):
-            row["_row_number"] = n
+        for row in rows:
             row["_source_file"] = SAMPLE_PATH.name
         st.session_state.records, st.session_state.findings, st.session_state.reviewed = rows, [], False
         st.success(f"Loaded {len(rows)} synthetic rows. Open Reconciliation to review them.")
     if st.session_state.records:
-        st.dataframe(pd.DataFrame(st.session_state.records), use_container_width=True, hide_index=True)
+        st.dataframe(records_for_display(st.session_state.records), use_container_width=True, hide_index=True)
 
 elif page == "Reconciliation":
     st.subheader("Medication record reconciliation")
@@ -55,8 +98,7 @@ elif page == "Reconciliation":
     run_review = right.button("Run review", type="primary", disabled=(not uploads and not st.session_state.records and not load_sample))
     if load_sample:
         _, rows = parse_csv_text(SAMPLE_PATH.read_text(encoding="utf-8"))
-        for n,row in enumerate(rows, start=2):
-            row["_row_number"] = n
+        for row in rows:
             row["_source_file"] = SAMPLE_PATH.name
         st.session_state.records, st.session_state.findings, st.session_state.reviewed = rows, [], False
         st.success("Synthetic sample loaded. Select Run review to generate findings.")
@@ -66,26 +108,30 @@ elif page == "Reconciliation":
             for uploaded in uploads:
                 try:
                     _, parsed = parse_csv_text(uploaded.getvalue().decode("utf-8-sig"))
-                    for n,row in enumerate(parsed, start=2):
-                        row["_row_number"] = n
+                    for row in parsed:
                         row["_source_file"] = uploaded.name
                     combined.extend(parsed)
                 except (UnicodeDecodeError, ValueError) as exc:
                     errors.append(f"{uploaded.name}: {exc}")
         else:
             combined = list(st.session_state.records)
-        for error in errors:
-            st.error(error)
-        if combined:
+        if errors:
+            for error in errors:
+                st.error(error)
+            st.warning(
+                "No new review was run because at least one selected file was invalid. "
+                "Correct the file(s) and run the review again; valid files are not reviewed on their own."
+            )
+        elif combined:
             st.session_state.records = combined
             st.session_state.findings = build_findings(combined)
             st.session_state.reviewed = True
             st.success(f"Review completed for {len(combined)} row(s). Review flags are not clinical conclusions.")
-        elif not errors:
+        else:
             st.warning("Load sample data or upload at least one valid CSV file.")
     if st.session_state.records:
         st.markdown("**Source records**")
-        st.dataframe(pd.DataFrame(st.session_state.records), use_container_width=True, hide_index=True)
+        st.dataframe(records_for_display(st.session_state.records), use_container_width=True, hide_index=True)
     if st.session_state.reviewed:
         summary = build_summary(st.session_state.records, st.session_state.findings)
         st.markdown("**Review summary**")
@@ -96,7 +142,7 @@ elif page == "Reconciliation":
         cols[3].metric("Strength differences", summary["strength_differences"])
         if st.session_state.findings:
             st.markdown("**Findings requiring human review**")
-            st.dataframe(pd.DataFrame(st.session_state.findings), use_container_width=True, hide_index=True)
+            st.dataframe(findings_for_display(st.session_state.findings), use_container_width=True, hide_index=True)
         else:
             st.success("No configured review flags were found. This does not establish medication safety or completeness.")
 

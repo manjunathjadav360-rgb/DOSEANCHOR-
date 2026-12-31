@@ -4,6 +4,8 @@
 - [ ] The app launches successfully in the chosen hosted environment.
 - [ ] Overview, Reconciliation, and Audit & integrity screens have each been opened.
 - [ ] The synthetic sample loads and the review produces the expected flags.
+- [ ] A multi-file review keeps each finding linked to its source filename and CSV line.
+- [ ] A batch containing an invalid CSV is rejected as a whole; no partial review is generated.
 - [ ] A valid audit JSON export passes integrity verification.
 - [ ] A changed audit JSON file fails integrity verification.
 - [ ] No real patient data or personal information appears in the demo.
