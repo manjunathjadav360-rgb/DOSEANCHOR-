@@ -33,24 +33,24 @@ st.markdown(
     """
     <style>
     :root {
-        --ink: #172b2a;
-        --muted: #637574;
-        --line: #dce6e3;
+        --ink: #183330;
+        --muted: #657875;
+        --line: #dce7e3;
         --surface: #ffffff;
-        --canvas: #f5f8f7;
+        --canvas: #f4f7f6;
         --primary: #176b63;
-        --primary-dark: #10574f;
+        --primary-dark: #10564f;
         --primary-soft: #e8f3f1;
     }
 
-    [data-testid="stAppViewContainer"] {
+    html, body, [data-testid="stAppViewContainer"] {
         background: var(--canvas);
         color: var(--ink);
     }
     [data-testid="stHeader"] { background: transparent; }
     [data-testid="stMainBlockContainer"] {
-        max-width: 1160px;
-        padding: 1.35rem 2rem 3rem;
+        max-width: 1320px;
+        padding: 1.9rem clamp(1.4rem, 3.1vw, 3rem) 4rem;
     }
     [data-testid="stSidebar"] {
         background: var(--surface);
@@ -61,176 +61,179 @@ st.markdown(
         color: var(--ink);
         letter-spacing: -0.025em;
     }
-    h1 { font-size: 2rem; font-weight: 750; }
-    h2 { font-size: 1.4rem; font-weight: 700; }
-    h3 { font-size: 1.05rem; font-weight: 700; }
-    p, li { color: #3f5351; }
-    [data-testid="stCaptionContainer"] p { color: var(--muted); }
+    h1 { font-size: clamp(1.8rem, 2.2vw, 2.25rem); font-weight: 760; line-height: 1.15; }
+    h2 { font-size: 1.42rem; font-weight: 720; }
+    h3 { font-size: 1.08rem; font-weight: 720; }
+    h4 { font-size: .98rem; font-weight: 700; }
+    p, li { color: #405653; line-height: 1.58; }
+    [data-testid="stCaptionContainer"] p { color: var(--muted); line-height: 1.5; }
 
     .topbar {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 1rem;
-        padding: .2rem 0 1rem;
-        margin-bottom: 1.25rem;
+        gap: 1.25rem;
+        padding: .15rem 0 1.1rem;
+        margin-bottom: 1.8rem;
         border-bottom: 1px solid var(--line);
     }
-    .brand {
-        display: flex;
-        align-items: center;
-        gap: .72rem;
-    }
+    .brand { display: flex; align-items: center; gap: .8rem; min-width: 0; }
     .brand-mark {
         display: grid;
         place-items: center;
-        width: 40px;
-        height: 40px;
-        border-radius: 11px;
+        flex: 0 0 42px;
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
         background: var(--primary);
         color: #fff;
-        font-size: 1.1rem;
+        font-size: 1.12rem;
         font-weight: 800;
     }
     .brand-name {
         color: var(--ink);
-        font-size: .96rem;
-        font-weight: 800;
-        letter-spacing: .09em;
+        font-size: .98rem;
+        font-weight: 820;
+        letter-spacing: .1em;
     }
-    .brand-sub {
-        margin-top: .08rem;
-        color: var(--muted);
-        font-size: .75rem;
-    }
+    .brand-sub { margin-top: .12rem; color: var(--muted); font-size: .76rem; }
     .status-label {
-        color: #42635e;
+        color: #315d56;
         background: #edf5f3;
         border: 1px solid #d7e7e3;
         border-radius: 999px;
-        padding: .35rem .68rem;
-        font-size: .72rem;
-        font-weight: 650;
+        padding: .42rem .78rem;
+        font-size: .73rem;
+        font-weight: 680;
         white-space: nowrap;
     }
-    .page-intro {
-        margin: 0 0 1.25rem;
+    .page-intro { margin: 0 0 1.45rem; padding: .1rem 0 .15rem; }
+    .eyebrow {
+        margin-bottom: .48rem;
+        color: var(--primary);
+        font-size: .68rem;
+        font-weight: 800;
+        letter-spacing: .13em;
+        text-transform: uppercase;
     }
     .page-intro p {
-        margin: .28rem 0 0;
+        max-width: 780px;
+        margin: .42rem 0 0;
         color: var(--muted);
-        font-size: .92rem;
-        line-height: 1.5;
+        font-size: .94rem;
+        line-height: 1.55;
     }
-    .section-intro {
-        margin: .2rem 0 .9rem;
-    }
-    .section-intro p {
-        margin: .2rem 0 0;
-        color: var(--muted);
-        font-size: .88rem;
-    }
+    .section-intro { margin: .15rem 0 1rem; }
+    .section-intro p { margin: .25rem 0 0; color: var(--muted); font-size: .88rem; }
 
-    /* Tabs are the only navigation; avoid the default radio/button mismatch. */
+    /* Desktop navigation: quiet, evenly spaced tabs with a clear active state. */
+    [data-testid="stTabs"] [data-baseweb="tab-list"] {
+        gap: .55rem;
+        border-bottom: 1px solid var(--line);
+    }
     button[data-baseweb="tab"] {
-        color: #526562 !important;
-        font-weight: 650 !important;
+        color: #5b706c !important;
+        background: transparent !important;
+        border: 0 !important;
         border-bottom: 2px solid transparent !important;
-        padding: .72rem 1.05rem !important;
+        border-radius: 0 !important;
+        padding: .82rem 1.15rem !important;
+        font-weight: 680 !important;
     }
     button[data-baseweb="tab"] p {
         color: inherit !important;
         font-size: .9rem !important;
+        font-weight: inherit !important;
     }
     button[data-baseweb="tab"][aria-selected="true"] {
         color: var(--primary) !important;
         border-bottom-color: var(--primary) !important;
     }
-    [data-baseweb="tab-highlight"] {
-        background-color: var(--primary) !important;
-    }
+    [data-baseweb="tab-highlight"] { background-color: var(--primary) !important; }
+    [data-testid="stTabContent"] { padding-top: 1.2rem; }
 
     [data-testid="stMetric"] {
+        min-height: 104px;
         background: var(--surface);
         border: 1px solid var(--line);
-        border-radius: 12px;
-        padding: .85rem 1rem;
-        box-shadow: none;
+        border-radius: 13px;
+        padding: 1rem 1.1rem;
+        box-shadow: 0 2px 8px rgba(26, 58, 51, .035);
     }
-    [data-testid="stMetricLabel"] {
-        color: var(--muted);
-        font-weight: 600;
-    }
-    [data-testid="stMetricValue"] {
-        color: var(--ink);
-        font-weight: 750;
-    }
+    [data-testid="stMetricLabel"] { color: var(--muted); font-weight: 650; }
+    [data-testid="stMetricValue"] { color: var(--ink); font-size: 1.7rem; font-weight: 760; }
     [data-testid="stMetricDelta"] { display: none; }
 
-    /* Explicit text colors prevent Streamlit's nested Markdown from disappearing. */
-    div.stButton > button,
-    div.stDownloadButton > button {
+    /* Keep every button readable, compact, and consistent on wide screens. */
+    div[data-testid="stButton"] > button,
+    div[data-testid="stDownloadButton"] > button {
+        width: auto !important;
+        min-width: 148px;
         min-height: 2.65rem;
-        border-radius: 9px;
-        font-weight: 650;
-        border: 1px solid #cbd9d5;
-        background: #fff;
+        padding: .55rem 1.05rem !important;
+        border-radius: 9px !important;
+        border: 1px solid #cbd9d5 !important;
+        background: #fff !important;
         color: #203b38 !important;
-        box-shadow: none;
+        font-size: .9rem !important;
+        font-weight: 680 !important;
+        box-shadow: none !important;
+        transition: background .15s ease, border-color .15s ease, color .15s ease;
     }
-    div.stButton > button p,
-    div.stDownloadButton > button p {
-        color: #203b38 !important;
-        font-weight: 650 !important;
+    div[data-testid="stButton"] > button *,
+    div[data-testid="stDownloadButton"] > button * {
+        color: inherit !important;
+        font-weight: 680 !important;
     }
-    div.stButton > button[kind="primary"],
-    div.stDownloadButton > button[kind="primary"],
-    div.stButton > button[data-testid="stBaseButton-primary"],
-    div.stDownloadButton > button[data-testid="stBaseButton-primary"] {
+    div[data-testid="stButton"] > button[kind="primary"],
+    div[data-testid="stDownloadButton"] > button[kind="primary"],
+    div[data-testid="stButton"] > button[data-testid="stBaseButton-primary"],
+    div[data-testid="stDownloadButton"] > button[data-testid="stBaseButton-primary"] {
         background: var(--primary) !important;
         border-color: var(--primary) !important;
         color: #fff !important;
     }
-    div.stButton > button[kind="primary"] p,
-    div.stDownloadButton > button[kind="primary"] p,
-    div.stButton > button[data-testid="stBaseButton-primary"] p,
-    div.stDownloadButton > button[data-testid="stBaseButton-primary"] p {
+    div[data-testid="stButton"] > button[kind="primary"] *,
+    div[data-testid="stDownloadButton"] > button[kind="primary"] *,
+    div[data-testid="stButton"] > button[data-testid="stBaseButton-primary"] *,
+    div[data-testid="stDownloadButton"] > button[data-testid="stBaseButton-primary"] * {
         color: #fff !important;
     }
-    div.stButton > button:hover,
-    div.stDownloadButton > button:hover {
-        border-color: var(--primary) !important;
+    div[data-testid="stButton"] > button:hover,
+    div[data-testid="stDownloadButton"] > button:hover {
+        background: #f1f7f5 !important;
+        border-color: #8eb5ab !important;
         color: var(--primary-dark) !important;
     }
-    div.stButton > button[kind="primary"]:hover,
-    div.stDownloadButton > button[kind="primary"]:hover {
+    div[data-testid="stButton"] > button[kind="primary"]:hover,
+    div[data-testid="stDownloadButton"] > button[kind="primary"]:hover {
         background: var(--primary-dark) !important;
+        border-color: var(--primary-dark) !important;
         color: #fff !important;
     }
-    div.stButton > button:disabled,
-    div.stDownloadButton > button:disabled {
+    div[data-testid="stButton"] > button:disabled,
+    div[data-testid="stDownloadButton"] > button:disabled {
         background: #edf1f0 !important;
         border-color: #e0e7e5 !important;
         color: #879592 !important;
         opacity: 1 !important;
     }
-    div.stButton > button:disabled p,
-    div.stDownloadButton > button:disabled p {
-        color: #879592 !important;
-    }
+    div[data-testid="stButton"] > button:disabled *,
+    div[data-testid="stDownloadButton"] > button:disabled * { color: #879592 !important; }
 
     [data-testid="stDataFrame"] {
         border: 1px solid var(--line);
-        border-radius: 10px;
+        border-radius: 11px;
         overflow: hidden;
-        background: white;
+        background: #fff;
     }
     [data-testid="stFileUploader"] section {
         border: 1px dashed #b9ccc6;
         border-radius: 11px;
         background: #fbfdfc;
+        padding: 1rem;
     }
-    [data-testid="stAlert"] { border-radius: 9px; }
+    [data-testid="stAlert"] { border-radius: 10px; }
     [data-testid="stExpander"] {
         border: 1px solid var(--line);
         border-radius: 10px;
@@ -240,35 +243,40 @@ st.markdown(
     div[data-testid="stSelectbox"] > label,
     div[data-testid="stFileUploader"] > label {
         color: var(--ink);
-        font-weight: 650;
+        font-weight: 680;
     }
     .scope-note {
         color: var(--muted);
         font-size: .82rem;
-        line-height: 1.55;
+        line-height: 1.6;
         border-left: 3px solid #a9c9c1;
-        padding: .12rem 0 .12rem .72rem;
+        padding: .15rem 0 .15rem .8rem;
     }
     .footer {
         border-top: 1px solid var(--line);
-        margin-top: 2rem;
-        padding-top: .8rem;
+        margin-top: 2.2rem;
+        padding-top: .9rem;
         color: #7a8986;
-        font-size: .73rem;
+        font-size: .74rem;
     }
-    @media (max-width: 760px) {
-        [data-testid="stMainBlockContainer"] {
-            padding: 1rem .9rem 2rem;
-        }
+
+    @media (max-width: 900px) {
+        [data-testid="stMainBlockContainer"] { padding: 1.35rem 1.25rem 2.5rem; }
+        .topbar { margin-bottom: 1.3rem; }
+        .page-intro { margin-bottom: 1rem; }
+    }
+    @media (max-width: 640px) {
+        [data-testid="stMainBlockContainer"] { padding: 1rem .85rem 2rem; }
+        .topbar { align-items: flex-start; flex-wrap: wrap; gap: .7rem; }
         .brand-sub { display: none; }
-        .brand-mark { width: 36px; height: 36px; }
-        .status-label {
-            font-size: .62rem;
-            padding: .28rem .48rem;
-        }
+        .brand-mark { flex-basis: 36px; width: 36px; height: 36px; }
+        .status-label { margin-left: 44px; font-size: .65rem; padding: .3rem .55rem; }
         h1 { font-size: 1.65rem; }
-        button[data-baseweb="tab"] { padding: .62rem .5rem !important; }
-        button[data-baseweb="tab"] p { font-size: .78rem !important; }
+        [data-testid="stTabs"] [data-baseweb="tab-list"] { gap: .05rem; }
+        button[data-baseweb="tab"] { padding: .65rem .55rem !important; }
+        button[data-baseweb="tab"] p { font-size: .76rem !important; }
+        [data-testid="stMetric"] { min-height: 90px; padding: .8rem; }
+        [data-testid="stMetricValue"] { font-size: 1.35rem; }
     }
     </style>
     """,
@@ -377,6 +385,7 @@ st.markdown(
         <div class="status-label">Prototype · Synthetic data only</div>
     </div>
     <div class="page-intro">
+        <div class="eyebrow">Medication record workspace</div>
         <h1>Medication transition review</h1>
         <p>Review supplied medication-record CSVs, inspect selected differences, and keep a traceable export.</p>
     </div>
@@ -425,7 +434,6 @@ with overview_tab:
         st.button(
             "Load synthetic sample",
             type="primary",
-            use_container_width=True,
             on_click=load_sample_into_workspace,
         )
 
@@ -454,40 +462,44 @@ with reconciliation_tab:
     )
 
     uploads = []
-    if st.session_state.review_mode == "Upload CSV files":
-        uploads = st.file_uploader(
-            "Upload medication-record CSV file(s)",
-            type=["csv"],
-            accept_multiple_files=True,
-            key="medication_uploads",
-            help="You can select more than one source file for a single review.",
-        )
-        current_signature = uploaded_signature(uploads) if uploads else ""
-        if uploads:
-            total_size = sum(len(item.getvalue()) for item in uploads)
-            st.caption(
-                f"{len(uploads)} file(s) selected · {total_size / 1024:.1f} KB total"
+    source_col, format_col = st.columns([1.25, 1], gap="large")
+    with source_col:
+        if st.session_state.review_mode == "Upload CSV files":
+            uploads = st.file_uploader(
+                "Upload medication-record CSV file(s)",
+                type=["csv"],
+                accept_multiple_files=True,
+                key="medication_uploads",
+                help="You can select more than one source file for a single review.",
             )
-    else:
-        current_signature = "synthetic-sample-v1"
-        st.caption("The included sample file contains synthetic demonstration records.")
+            current_signature = uploaded_signature(uploads) if uploads else ""
+            if uploads:
+                total_size = sum(len(item.getvalue()) for item in uploads)
+                st.caption(
+                    f"{len(uploads)} file(s) selected · {total_size / 1024:.1f} KB total"
+                )
+            else:
+                st.caption("Select one or more CSV files to begin.")
+        else:
+            current_signature = "synthetic-sample-v1"
+            st.caption("The included sample file contains synthetic demonstration records.")
 
-    with st.expander("Required CSV format"):
-        st.caption("Use these exact column names. One record per row.")
-        st.code(
-            "case_ref,medicine_name,strength,date,source\n"
-            "DEMO-001,Amlodipine,5 mg,2026-12-20,Discharge summary",
-            language="csv",
-        )
-        st.caption(
-            "Use a non-identifying case_ref to keep cases separate. Optional columns such as "
-            "dose, frequency, and route are retained but not clinically interpreted."
-        )
+    with format_col:
+        with st.expander("Required CSV format"):
+            st.caption("Use these exact column names. One record per row.")
+            st.code(
+                "case_ref,medicine_name,strength,date,source\n"
+                "DEMO-001,Amlodipine,5 mg,2026-12-20,Discharge summary",
+                language="csv",
+            )
+            st.caption(
+                "Use a non-identifying case_ref to keep cases separate. Optional columns such as "
+                "dose, frequency, and route are retained but not clinically interpreted."
+            )
 
     run_review = st.button(
         "Run review",
         type="primary",
-        use_container_width=True,
         disabled=(st.session_state.review_mode == "Upload CSV files" and not uploads),
     )
 
@@ -624,7 +636,6 @@ with audit_tab:
                 file_name="doseanchor_changetrace_audit.json",
                 mime="application/json",
                 type="primary",
-                use_container_width=True,
             )
         with export_right:
             st.markdown("#### Source records")
@@ -634,7 +645,6 @@ with audit_tab:
                 buffer.getvalue().encode("utf-8"),
                 file_name="doseanchor_source_rows.csv",
                 mime="text/csv",
-                use_container_width=True,
             )
 
         with st.expander("View SHA-256 digest"):
